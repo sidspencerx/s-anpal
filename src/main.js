@@ -1,5 +1,6 @@
 import './style.css'
 import { analyzeAnagrams, analyzePalindromes, formatCount, joinList } from './generate.js'
+import { extendedDictionary, loadExtendedDictionary } from './lexicon.js'
 
 const MAX_RESULTS = 200
 const COPY_FEEDBACK_MS = 1400
@@ -51,13 +52,8 @@ function element(tag, className, text) {
 
 function modeWords(currentMode) {
   return currentMode === 'anagram'
-    ? { one: 'distinct anagram', many: 'distinct anagrams', copy: 'anagrams', truncation: 'anagrams' }
-    : {
-        one: 'possible palindrome',
-        many: 'possible palindromes',
-        copy: 'palindromes',
-        truncation: 'possible palindromes',
-      }
+    ? { one: 'distinct anagram', many: 'distinct anagrams', copy: 'English anagrams' }
+    : { one: 'possible palindrome', many: 'possible palindromes', copy: 'English palindromes' }
 }
 
 function renderEmpty(currentMode) {
@@ -67,8 +63,8 @@ function renderEmpty(currentMode) {
       'p',
       '',
       currentMode === 'anagram'
-        ? 'Type a word or phrase above to find every anagram hidden in its letters.'
-        : 'Type a word or phrase above to find every palindrome hidden in its letters.',
+        ? 'Type a word or phrase above to find English words and phrases that use every letter.'
+        : 'Type a word or phrase above to find English palindromes hiding in its letters.',
     ),
   )
   return empty
@@ -112,11 +108,19 @@ function renderSummary(analysis, currentMode) {
     `from ${analysis.length} ${analysis.length === 1 ? 'letter' : 'letters'}`,
   )
 
-  count.append(
-    element('strong', '', formatCount(analysis.total)),
-    ` ${analysis.total === 1n ? words.one : words.many} `,
-    detail,
-  )
+  if (currentMode === 'anagram') {
+    count.append(
+      element('strong', '', formatCount(analysis.total)),
+      ` ${analysis.total === 1n ? words.one : words.many} `,
+      detail,
+    )
+  } else {
+    count.append(
+      element('strong', '', formatCount(analysis.total)),
+      ` ${analysis.total === 1n ? words.one : words.many} `,
+      detail,
+    )
+  }
 
   const copyAll = element('button', 'copy-all', 'Copy all')
   copyAll.type = 'button'
@@ -136,6 +140,46 @@ function renderSummary(analysis, currentMode) {
 
   summary.append(count, copyAll)
   return summary
+}
+
+function renderAnagramNote() {
+  return element(
+    'p',
+    'note',
+    'Every result uses all of the letters exactly once. Phrases can pair two dictionary words.',
+  )
+}
+
+function renderNoAnagrams(analysis) {
+  const empty = element('div', 'empty')
+  empty.append(
+    element('p', 'empty-title', 'No English anagram found'),
+    element(
+      'p',
+      '',
+      `No arrangement of these ${analysis.length} letters spells an English word or phrase from the bundled dictionary.`,
+    ),
+  )
+  return empty
+}
+
+function renderNoPalindromes(analysis) {
+  const empty = element('div', 'empty')
+  empty.append(
+    element('p', 'empty-title', 'No English palindrome found'),
+    element(
+      'p',
+      '',
+      analysis.palindrome
+        ? 'These letters read the same both ways, but they do not spell a listed English word or phrase.'
+        : `No arrangement of these ${analysis.length} letters is a listed English word or phrase.`,
+    ),
+  )
+  return empty
+}
+
+function renderPalindromeNote() {
+  return element('p', 'note', 'Only English words and phrases from the bundled dictionary are listed.')
 }
 
 function renderResults(analysis) {
@@ -171,6 +215,19 @@ function render(analysis, currentMode) {
   status.replaceChildren()
   results.replaceChildren()
 
+  draw(analysis, currentMode)
+
+  if (currentMode !== 'anagram') return
+  if (extendedDictionary.loading) {
+    status.append(element('p', 'loading', 'Loading the full anagram dictionary…'))
+  } else if (extendedDictionary.failed) {
+    status.append(
+      element('p', 'loading', 'The full dictionary did not load, so results use the built-in list.'),
+    )
+  }
+}
+
+function draw(analysis, currentMode) {
   if (analysis.kind === 'empty') {
     status.append(renderEmpty(currentMode))
     return
@@ -187,8 +244,35 @@ function render(analysis, currentMode) {
     return
   }
 
-  const words = modeWords(currentMode)
+  if (currentMode === 'anagram') {
+    if (analysis.results.length === 0) {
+      status.append(renderNoAnagrams(analysis))
+      return
+    }
+
+    status.append(renderSummary(analysis, currentMode))
+    status.append(renderAnagramNote())
+    results.append(renderResults(analysis))
+
+    if (analysis.truncated) {
+      results.append(
+        element(
+          'p',
+          'truncation',
+          `Showing the first ${analysis.results.length} of ${formatCount(analysis.total)} English anagrams.`,
+        ),
+      )
+    }
+    return
+  }
+
+  if (analysis.results.length === 0) {
+    status.append(renderNoPalindromes(analysis))
+    return
+  }
+
   status.append(renderSummary(analysis, currentMode))
+  status.append(renderPalindromeNote())
   results.append(renderResults(analysis))
 
   if (analysis.truncated) {
@@ -196,7 +280,7 @@ function render(analysis, currentMode) {
       element(
         'p',
         'truncation',
-        `Showing the first ${analysis.results.length} of ${formatCount(analysis.total)} ${words.truncation}.`,
+        `Showing the first ${analysis.results.length} of ${formatCount(analysis.total)} English palindromes.`,
       ),
     )
   }
@@ -204,9 +288,7 @@ function render(analysis, currentMode) {
 
 function update() {
   const analysis =
-    mode === 'anagram'
-      ? analyzeAnagrams(input.value, MAX_RESULTS)
-      : analyzePalindromes(input.value, MAX_RESULTS)
+    mode === 'anagram' ? analyzeAnagrams(input.value, MAX_RESULTS) : analyzePalindromes(input.value, MAX_RESULTS)
   render(analysis, mode)
 }
 
@@ -247,4 +329,6 @@ modes.addEventListener('click', (event) => {
   update()
 })
 
+const dictionaryLoad = loadExtendedDictionary(`${import.meta.env.BASE_URL}anagram-words.txt`)
 update()
+dictionaryLoad.then(() => update())

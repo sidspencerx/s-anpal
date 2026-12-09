@@ -347,6 +347,12 @@ h1 {
   color: #8a7f73;
 }
 
+.loading {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: #b45309;
+}
+
 .truncation {
   margin: 0.75rem 0 0;
   font-size: 0.8125rem;
