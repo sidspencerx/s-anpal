@@ -5,22 +5,22 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta
       name="description"
-      content="Generate English anagrams and palindromes from a word, a phrase or a set of letters."
+      content="See every palindrome and every anagram hidden in a word or phrase."
     />
-    <title>Anagram &amp; palindrome generator</title>
+    <title>Palindrome &amp; anagram generator</title>
   </head>
   <body>
     <main class="page">
       <header class="hero">
         <p class="eyebrow">Letter mirror</p>
-        <h1>Anagram &amp; palindrome generator</h1>
-        <p class="lede">Type words, a phrase or a set of letters. Generate anagrams first, and find palindromes too.</p>
+        <h1>Palindrome &amp; anagram generator</h1>
+        <p class="lede">Type a word or phrase. See every palindrome and every anagram hiding in its letters.</p>
       </header>
 
       <section class="panel" aria-label="Word or phrase input">
         <div class="modes" id="modes" role="group" aria-label="Mode">
-          <button type="button" class="mode" data-mode="anagram" aria-pressed="true">Anagrams</button>
-          <button type="button" class="mode" data-mode="palindrome" aria-pressed="false">Palindromes</button>
+          <button type="button" class="mode" data-mode="palindrome" aria-pressed="true">Palindromes</button>
+          <button type="button" class="mode" data-mode="anagram" aria-pressed="false">Anagrams</button>
         </div>
         <label class="field-label" for="input">Your word or phrase</label>
         <div class="field-row">
@@ -28,7 +28,7 @@
             id="input"
             type="text"
             maxlength="400"
-            placeholder="e.g. listen"
+            placeholder="e.g. racecar"
             autocomplete="off"
             spellcheck="false"
           />
@@ -46,15 +46,6 @@
         <div id="status" class="status" aria-live="polite"></div>
         <div id="results"></div>
       </section>
-
-      <footer class="credit">
-        Dictionary data:
-        <a href="https://en-word.net/" target="_blank" rel="noreferrer">Open English WordNet</a>
-        (CC BY 4.0), <a href="https://github.com/kloge/The-English-Open-Word-List" target="_blank" rel="noreferrer">EOWL</a>/UKACD, <a href="https://github.com/dwyl/english-words" target="_blank" rel="noreferrer">Webster&#39;s Second International</a> (public domain), and
-        <a href="https://en.wiktionary.org/wiki/Appendix:English_palindromes" target="_blank" rel="noreferrer">Wiktionary</a>
-        (CC BY-SA 4.0).
-        <a href="/NOTICE.md">Notices</a>.
-      </footer>
     </main>
     <script type="module" src="/src/main.js"></script>
   </body>
