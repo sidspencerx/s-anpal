@@ -5,7 +5,7 @@ import { extendedDictionary, loadExtendedDictionary } from './lexicon.js'
 const MAX_RESULTS = 200
 const COPY_FEEDBACK_MS = 1400
 
-let mode = 'palindrome'
+let mode = 'anagram'
 
 const input = document.querySelector('#input')
 const clearButton = document.querySelector('#clear')

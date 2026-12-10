@@ -69,9 +69,9 @@ for (const entry of entries) {
   else lexiconWords.push(entry)
 }
 
-// Palindromes use the original lexicon only, so the extra anagram vocabulary
-// cannot change the verified palindrome results. The index is built on the
-// first palindrome lookup, because anagrams are the default mode.
+// The palindrome check runs on the original lexicon only, so the extra anagram
+// vocabulary cannot change the verified palindrome results. The index is built
+// on the first palindrome lookup, because anagrams are the main feature.
 let palindromeKeys = null
 
 export function getPalindromeKeys() {

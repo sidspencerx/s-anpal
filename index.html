@@ -5,22 +5,22 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta
       name="description"
-      content="Find English palindromes and anagrams in a word or phrase, and see whether the input is already a palindrome."
+      content="Generate English anagrams from a word or phrase. Also check whether the input is a palindrome."
     />
-    <title>Palindrome &amp; anagram generator</title>
+    <title>s-anpal — English anagram generator</title>
   </head>
   <body>
     <main class="page">
       <header class="hero">
-        <p class="eyebrow">Letter mirror</p>
-        <h1>Palindrome &amp; anagram generator</h1>
-        <p class="lede">Type a word or phrase. See the English palindromes and anagrams hiding in its letters.</p>
+        <p class="eyebrow">s-anpal</p>
+        <h1>English anagram generator</h1>
+        <p class="lede">Type a word or phrase. Find the English words and phrases that use every one of its letters.</p>
       </header>
 
       <section class="panel" aria-label="Word or phrase input">
         <div class="modes" id="modes" role="group" aria-label="Mode">
-          <button type="button" class="mode" data-mode="palindrome" aria-pressed="true">Palindromes</button>
-          <button type="button" class="mode" data-mode="anagram" aria-pressed="false">Anagrams</button>
+          <button type="button" class="mode" data-mode="anagram" aria-pressed="true">Anagrams</button>
+          <button type="button" class="mode" data-mode="palindrome" aria-pressed="false">Palindrome check</button>
         </div>
         <label class="field-label" for="input">Your word or phrase</label>
         <div class="field-row">
@@ -28,17 +28,17 @@
             id="input"
             type="text"
             maxlength="400"
-            placeholder="e.g. racecar"
+            placeholder="e.g. listen"
             autocomplete="off"
             spellcheck="false"
           />
           <button id="clear" type="button" class="ghost">Clear</button>
         </div>
         <div class="chips" id="chips" role="group" aria-label="Example inputs">
+          <button type="button" class="chip" data-value="listen">listen</button>
+          <button type="button" class="chip" data-value="taco cat">taco cat</button>
           <button type="button" class="chip" data-value="racecar">racecar</button>
           <button type="button" class="chip" data-value="aabb">aabb</button>
-          <button type="button" class="chip" data-value="taco cat">taco cat</button>
-          <button type="button" class="chip" data-value="listen">listen</button>
         </div>
       </section>
 
