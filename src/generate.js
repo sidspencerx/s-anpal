@@ -4,6 +4,7 @@ import {
   ANAGRAM_WORD_KEYS,
   CURATED_PHRASES,
   PHRASE_TEXTS,
+  VERIFIED_WORDS,
   getPalindromeKeys,
 } from './lexicon.js'
 import { PHRASES } from './phrases.js'
@@ -74,12 +75,22 @@ function findEnglishPalindromes(normalized, limit) {
   }
 }
 
+// 0: every word is in the common list, 1: every word is in the checked
+// lexicon, 2: at least one word comes only from the unchecked Webster list.
+export function wordQuality(text) {
+  const words = text.split(' ')
+  if (words.every((word) => COMMON_WORDS.has(word))) return 0
+  if (words.every((word) => VERIFIED_WORDS.has(word))) return 1
+  return 2
+}
+
 function anagramRank(text) {
   const words = text.split(' ')
-  if (words.length === 1) return COMMON_WORDS.has(text) ? 0 : 1
-  if (CURATED_PHRASES.has(text)) return 2 + (words.length - 2)
-  if (PHRASE_TEXTS.has(text)) return 10 + words.length
-  return words.every((word) => COMMON_WORDS.has(word)) ? 20 : 21
+  let shape
+  if (words.length === 1) shape = 1
+  else if (CURATED_PHRASES.has(text)) shape = 0
+  else shape = 2 + (words.length - 2)
+  return wordQuality(text) * 100 + shape
 }
 
 function compareAnagrams(a, b) {
@@ -87,6 +98,7 @@ function compareAnagrams(a, b) {
 }
 
 const MIN_PAIR_WORD = 3
+const MIN_PAIRING_LETTERS = 8
 const MAX_PAIRING_LETTERS = 16
 const PAIRING_BUDGET = 200000
 
@@ -159,8 +171,8 @@ function addPairings(counts, add) {
   )
 }
 
-// Only words and phrases that use every input letter exactly once. Multi-word
-// input also gets two-word pairings of dictionary words.
+// Only words and phrases that use every input letter exactly once. The input
+// also gets two-word pairings of dictionary words.
 function findEnglishAnagrams(normalized, counts, limit, allowPairings) {
   const key = sortLetters(normalized)
   const found = []
@@ -179,10 +191,12 @@ function findEnglishAnagrams(normalized, counts, limit, allowPairings) {
 
   found.sort(compareAnagrams)
   const total = BigInt(found.length)
+  const verifiedTotal = BigInt(found.filter((text) => wordQuality(text) < 2).length)
 
   return {
     results: found.slice(0, limit),
     total,
+    verifiedTotal,
     truncated: total > BigInt(limit),
   }
 }
@@ -237,8 +251,13 @@ export function analyzeAnagrams(raw, limit = 200) {
 
   const counts = countLetters(normalized)
   const allowPairings =
-    /\s/.test(raw) && normalized.length >= 8 && normalized.length <= MAX_PAIRING_LETTERS
-  const { results, total, truncated } = findEnglishAnagrams(normalized, counts, limit, allowPairings)
+    normalized.length >= MIN_PAIRING_LETTERS && normalized.length <= MAX_PAIRING_LETTERS
+  const { results, total, verifiedTotal, truncated } = findEnglishAnagrams(
+    normalized,
+    counts,
+    limit,
+    allowPairings,
+  )
 
   return {
     kind: 'anagrams',
@@ -247,6 +266,7 @@ export function analyzeAnagrams(raw, limit = 200) {
     length: normalized.length,
     results,
     total,
+    verifiedTotal,
     truncated,
   }
 }

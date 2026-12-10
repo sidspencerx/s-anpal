@@ -179,6 +179,34 @@ h1 {
   background: #fdf3e3;
 }
 
+.filters {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 0.9rem;
+}
+
+.filters[hidden] {
+  display: none;
+}
+
+.filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.8125rem;
+  color: #6b6259;
+  cursor: pointer;
+}
+
+.filter input {
+  width: 0.95rem;
+  height: 0.95rem;
+  margin: 0;
+  accent-color: #b45309;
+  cursor: pointer;
+}
+
 .output {
   margin-top: 2rem;
 }
@@ -321,6 +349,25 @@ h1 {
   font-size: 0.875rem;
   color: #2a2420;
   overflow-wrap: anywhere;
+}
+
+.result-tail {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.tag {
+  padding: 0.1rem 0.35rem;
+  font-size: 0.625rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #92400e;
+  background: #fdf3e3;
+  border: 1px solid #e8cfa8;
+  border-radius: 0.3rem;
 }
 
 .copy-hint {

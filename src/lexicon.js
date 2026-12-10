@@ -84,18 +84,24 @@ export function getPalindromeKeys() {
   return palindromeKeys
 }
 
+// Words from the checked sources: the common list and the cleaned lexicon.
+// Words from the fetched Webster list are not added here, because that list
+// also holds proper nouns, old spellings and scan errors.
+export const VERIFIED_WORDS = new Set()
+
 // Common words are added first so familiar answers lead each bucket. The large
 // lexicon then fills in the rest of the dictionary.
 export const ANAGRAM_WORD_KEYS = new Map()
 const seenWords = new Set()
 
-function addWord(word) {
+function addWord(word, checked = true) {
   if (word.length === 1 && word !== 'a' && word !== 'i') return
   if (word.length === 2 && !COMMON_TWO_LETTER.has(word)) return
   const key = sortLetters(word)
   const bucket = ANAGRAM_WORD_KEYS.get(key)
   if (seenWords.has(word)) return
   seenWords.add(word)
+  if (checked) VERIFIED_WORDS.add(word)
   if (bucket) bucket.push(word)
   else ANAGRAM_WORD_KEYS.set(key, [word])
 }
@@ -111,10 +117,13 @@ export const ANAGRAM_PHRASE_KEYS = new Map()
 export const CURATED_PHRASES = new Set([...PHRASES.values()])
 const seenPhrases = new Set()
 
-function addPhrase(phrase) {
+function addPhrase(phrase, checked = true) {
   const key = sortLetters(phrase.replace(/ /g, ''))
   if (seenPhrases.has(phrase)) return
   seenPhrases.add(phrase)
+  if (checked) {
+    for (const word of phrase.split(' ')) VERIFIED_WORDS.add(word)
+  }
   addTo(ANAGRAM_PHRASE_KEYS, key, phrase)
 }
 
@@ -146,7 +155,7 @@ export async function addExtendedWords(text) {
   const words = simpleWords(text)
   for (let start = 0; start < words.length; start += INGEST_BATCH) {
     const end = Math.min(start + INGEST_BATCH, words.length)
-    for (let i = start; i < end; i += 1) addWord(words[i])
+    for (let i = start; i < end; i += 1) addWord(words[i], false)
     await nextTask()
   }
   extendedDictionary.ready = true
