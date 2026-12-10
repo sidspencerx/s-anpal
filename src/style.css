@@ -400,9 +400,48 @@ h1 {
   color: #b45309;
 }
 
-.truncation {
-  margin: 0.75rem 0 0;
+.pager {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+
+.page-step {
+  padding: 0.45rem 0.9rem;
+  font: inherit;
   font-size: 0.8125rem;
+  font-weight: 500;
+  color: #92400e;
+  background: #fdf3e3;
+  border: 1px solid #e8cfa8;
+  border-radius: 0.5rem;
+  cursor: pointer;
+}
+
+.page-step:hover:not(:disabled) {
+  background: #fae6c6;
+}
+
+.page-step:focus-visible {
+  outline: 2px solid #b45309;
+  outline-offset: 2px;
+}
+
+.page-step:disabled {
+  color: #b8ada2;
+  background: transparent;
+  border-color: #e8ddcf;
+  cursor: default;
+}
+
+.pager-status {
+  flex: 1;
+  margin: 0;
+  font-size: 0.8125rem;
+  text-align: center;
   color: #8a7f73;
 }
 

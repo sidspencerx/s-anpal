@@ -48,7 +48,7 @@ function addPalindrome(found, seen, entry) {
 // Palindromes from the large bundled English lexicon, the common-word index,
 // and the curated phrase list. Indexing by sorted letters means each input
 // needs one bucket lookup instead of a scan of the whole dictionary.
-function findEnglishPalindromes(normalized, limit) {
+function findEnglishPalindromes(normalized) {
   const key = [...normalized].sort(compareText).join('')
   const found = []
   const seen = new Set()
@@ -69,9 +69,8 @@ function findEnglishPalindromes(normalized, limit) {
   })
 
   return {
-    results: found.slice(0, limit),
+    results: found,
     total: BigInt(found.length),
-    truncated: found.length > limit,
   }
 }
 
@@ -173,7 +172,7 @@ function addPairings(counts, add) {
 
 // Only words and phrases that use every input letter exactly once. The input
 // also gets two-word pairings of dictionary words.
-function findEnglishAnagrams(normalized, counts, limit, allowPairings) {
+function findEnglishAnagrams(normalized, counts, allowPairings) {
   const key = sortLetters(normalized)
   const found = []
   const seen = new Set()
@@ -194,14 +193,13 @@ function findEnglishAnagrams(normalized, counts, limit, allowPairings) {
   const verifiedTotal = BigInt(found.filter((text) => wordQuality(text) < 2).length)
 
   return {
-    results: found.slice(0, limit),
+    results: found,
     total,
     verifiedTotal,
-    truncated: total > BigInt(limit),
   }
 }
 
-export function analyzePalindromes(raw, limit = 200) {
+export function analyzePalindromes(raw) {
   const normalized = normalize(raw)
   if (!normalized) {
     return { kind: 'empty', normalized }
@@ -228,7 +226,7 @@ export function analyzePalindromes(raw, limit = 200) {
     }
   }
 
-  const { results, total, truncated } = findEnglishPalindromes(normalized, limit)
+  const { results, total } = findEnglishPalindromes(normalized)
 
   return {
     kind: 'possible',
@@ -239,11 +237,10 @@ export function analyzePalindromes(raw, limit = 200) {
     length: normalized.length,
     total,
     results,
-    truncated,
   }
 }
 
-export function analyzeAnagrams(raw, limit = 200) {
+export function analyzeAnagrams(raw) {
   const normalized = normalize(raw)
   if (!normalized) {
     return { kind: 'empty', normalized }
@@ -252,12 +249,7 @@ export function analyzeAnagrams(raw, limit = 200) {
   const counts = countLetters(normalized)
   const allowPairings =
     normalized.length >= MIN_PAIRING_LETTERS && normalized.length <= MAX_PAIRING_LETTERS
-  const { results, total, verifiedTotal, truncated } = findEnglishAnagrams(
-    normalized,
-    counts,
-    limit,
-    allowPairings,
-  )
+  const { results, total, verifiedTotal } = findEnglishAnagrams(normalized, counts, allowPairings)
 
   return {
     kind: 'anagrams',
@@ -267,7 +259,6 @@ export function analyzeAnagrams(raw, limit = 200) {
     results,
     total,
     verifiedTotal,
-    truncated,
   }
 }
 
