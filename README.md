@@ -1,7 +1,11 @@
-# Blank website
+# s-anpal
 
-A clean HTML, CSS and JavaScript starting point with Vite's live reload.
-No framework, accounts, database or external services are needed.
+An English anagram generator. Type a word or phrase and see every English word
+or phrase that uses all of its letters exactly once. A smaller palindrome check
+sits beside it: it tests whether the input reads the same both ways.
+
+Plain HTML, CSS and JavaScript with Vite's live reload. No framework, accounts,
+database or external services are needed.
 
 ## Run locally
 
@@ -13,15 +17,15 @@ bun run dev
 Open the URL printed by Vite. The server binds to `0.0.0.0` so it also works
 in a Freebuff Cloud preview.
 
-## Make it yours
+## Layout
 
 - `index.html` — page content, title and description.
 - `src/style.css` — styles, colors and typography.
 - `src/main.js` — browser behavior and the stylesheet import.
-- `public/` — create this folder for images and other static files.
-
-Replace the greeting with your website. Add a framework only if your project
-needs one.
+- `src/generate.js` — the anagram and palindrome logic, with no DOM code.
+- `src/lexicon.js` — letter indexes over the bundled word lists.
+- `src/data/` — the lexicon, word and phrase lists.
+- `public/anagram-words.txt` — the large word list fetched after the first paint.
 
 ## Build and publish
 

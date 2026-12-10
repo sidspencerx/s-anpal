@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="Generate English anagrams from a word or phrase. Also check whether the input is a palindrome."
+    />
+    <title>s-anpal — English anagram generator</title>
+  </head>
+  <body>
+    <main class="page">
+      <header class="hero">
+        <p class="eyebrow">s-anpal</p>
+        <h1>English anagram generator</h1>
+        <p class="lede">Type a word or phrase. Find the English words and phrases that use every one of its letters.</p>
+      </header>
+
+      <section class="panel" aria-label="Word or phrase input">
+        <div class="modes" id="modes" role="group" aria-label="Mode">
+          <button type="button" class="mode" data-mode="anagram" aria-pressed="true">Anagrams</button>
+          <button type="button" class="mode" data-mode="palindrome" aria-pressed="false">Palindrome check</button>
+        </div>
+        <label class="field-label" for="input">Your word or phrase</label>
+        <div class="field-row">
+          <input
+            id="input"
+            type="text"
+            maxlength="400"
+            placeholder="e.g. listen"
+            autocomplete="off"
+            spellcheck="false"
+          />
+          <button id="clear" type="button" class="ghost">Clear</button>
+        </div>
+        <div class="chips" id="chips" role="group" aria-label="Example inputs">
+          <button type="button" class="chip" data-value="listen">listen</button>
+          <button type="button" class="chip" data-value="taco cat">taco cat</button>
+          <button type="button" class="chip" data-value="racecar">racecar</button>
+          <button type="button" class="chip" data-value="aabb">aabb</button>
+        </div>
+        <div class="filters">
+          <label class="filter" for="real-only">
+            <input id="real-only" type="checkbox" />
+            Real words only
+          </label>
+        </div>
+      </section>
+
+      <section class="output" aria-label="Results">
+        <div id="status" class="status" aria-live="polite"></div>
+        <div id="results"></div>
+      </section>
+
+      <footer class="credit">
+        Dictionary data:
+        <a href="https://en-word.net/" target="_blank" rel="noreferrer">Open English WordNet</a>
+        (CC BY 4.0), <a href="https://github.com/kloge/The-English-Open-Word-List" target="_blank" rel="noreferrer">EOWL</a>/UKACD, <a href="https://github.com/dwyl/english-words" target="_blank" rel="noreferrer">Webster&#39;s Second International</a> (public domain), and
+        <a href="https://en.wiktionary.org/wiki/Appendix:English_palindromes" target="_blank" rel="noreferrer">Wiktionary</a>
+        (CC BY-SA 4.0).
+        <a href="/NOTICE.md">Notices</a>.
+      </footer>
+    </main>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
