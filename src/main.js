@@ -2,10 +2,12 @@ import './style.css'
 import { analyzeAnagrams, analyzePalindromes, formatCount, joinList, wordQuality } from './generate.js'
 import { extendedDictionary, loadExtendedDictionary } from './lexicon.js'
 
-const MAX_RESULTS = 200
+const PAGE_SIZE = 200
 const COPY_FEEDBACK_MS = 1400
 
 let mode = 'anagram'
+let page = 1
+let lastAnalysis = null
 
 const input = document.querySelector('#input')
 const clearButton = document.querySelector('#clear')
@@ -100,7 +102,7 @@ function renderImpossible(analysis) {
   return error
 }
 
-function renderSummary(analysis, total, currentMode, list = analysis.results) {
+function renderSummary(analysis, total, currentMode, list) {
   const words = modeWords(currentMode)
   const summary = element('div', 'summary')
   const count = element('p', 'summary-count')
@@ -118,7 +120,7 @@ function renderSummary(analysis, total, currentMode, list = analysis.results) {
 
   const copyAll = element('button', 'copy-all', 'Copy all')
   copyAll.type = 'button'
-  copyAll.title = `Copy the ${words.copy} listed below`
+  copyAll.title = `Copy all ${formatCount(total)} ${words.copy}`
 
   let timer
   copyAll.addEventListener('click', async () => {
@@ -185,6 +187,55 @@ function renderNoPalindromes(analysis) {
 
 function renderPalindromeNote() {
   return element('p', 'note', 'Only English words and phrases from the bundled dictionary are listed.')
+}
+
+// Keeps the current page inside the list and returns the items on it.
+function pageSlice(items) {
+  const pageCount = Math.max(1, Math.ceil(items.length / PAGE_SIZE))
+  if (page < 1) page = 1
+  if (page > pageCount) page = pageCount
+  const start = (page - 1) * PAGE_SIZE
+  return { items: items.slice(start, start + PAGE_SIZE), start, pageCount }
+}
+
+function goToPage(nextPage, focusNext) {
+  if (!lastAnalysis) return
+  page = nextPage
+  render(lastAnalysis, mode)
+  results.scrollIntoView({ behavior: 'smooth', block: 'start' })
+
+  // The pager is rebuilt on each page, so put focus back on a step button.
+  const steps = results.querySelectorAll('.page-step')
+  const target = [steps[focusNext ? 1 : 0], steps[focusNext ? 0 : 1]].find(
+    (step) => step && !step.disabled,
+  )
+  if (target) target.focus({ preventScroll: true })
+}
+
+function renderPager(pageCount, total, start, shown) {
+  const pager = element('nav', 'pager')
+  pager.setAttribute('aria-label', 'Result pages')
+
+  const previous = element('button', 'page-step', 'Previous')
+  previous.type = 'button'
+  previous.disabled = page <= 1
+  previous.addEventListener('click', () => goToPage(page - 1, false))
+
+  const next = element('button', 'page-step', 'Next')
+  next.type = 'button'
+  next.disabled = page >= pageCount
+  next.addEventListener('click', () => goToPage(page + 1, true))
+
+  pager.append(
+    previous,
+    element(
+      'p',
+      'pager-status',
+      `Page ${page} of ${pageCount} · showing ${formatCount(start + 1)}–${formatCount(start + shown)} of ${formatCount(total)}`,
+    ),
+    next,
+  )
+  return pager
 }
 
 function renderResults(list) {
@@ -265,6 +316,8 @@ function draw(analysis, currentMode) {
       return
     }
 
+    const shown = pageSlice(list)
+
     status.append(renderSummary(analysis, visibleTotal, currentMode, list))
     status.append(renderAnagramNote())
     if (checked && hiddenTotal > 0n) {
@@ -276,16 +329,10 @@ function draw(analysis, currentMode) {
         ),
       )
     }
-    results.append(renderResults(list))
+    results.append(renderResults(shown.items))
 
-    if (visibleTotal > BigInt(list.length)) {
-      results.append(
-        element(
-          'p',
-          'truncation',
-          `Showing the first ${list.length} of ${formatCount(visibleTotal)} English anagrams.`,
-        ),
-      )
+    if (shown.pageCount > 1) {
+      results.append(renderPager(shown.pageCount, list.length, shown.start, shown.items.length))
     }
     return
   }
@@ -295,24 +342,21 @@ function draw(analysis, currentMode) {
     return
   }
 
-  status.append(renderSummary(analysis, analysis.total, currentMode))
-  status.append(renderPalindromeNote())
-  results.append(renderResults(analysis.results))
+  const shown = pageSlice(analysis.results)
 
-  if (analysis.truncated) {
-    results.append(
-      element(
-        'p',
-        'truncation',
-        `Showing the first ${analysis.results.length} of ${formatCount(analysis.total)} English palindromes.`,
-      ),
-    )
+  status.append(renderSummary(analysis, analysis.total, currentMode, analysis.results))
+  status.append(renderPalindromeNote())
+  results.append(renderResults(shown.items))
+
+  if (shown.pageCount > 1) {
+    results.append(renderPager(shown.pageCount, analysis.total, shown.start, shown.items.length))
   }
 }
 
 function update() {
-  const analysis =
-    mode === 'anagram' ? analyzeAnagrams(input.value, MAX_RESULTS) : analyzePalindromes(input.value, MAX_RESULTS)
+  const analysis = mode === 'anagram' ? analyzeAnagrams(input.value) : analyzePalindromes(input.value)
+  page = 1
+  lastAnalysis = analysis
   render(analysis, mode)
 }
 
