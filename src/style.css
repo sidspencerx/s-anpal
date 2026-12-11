@@ -343,9 +343,9 @@ h1 {
 
 .result-card {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.35rem;
   padding: 0.6rem 0.75rem;
   font: inherit;
   text-align: left;
@@ -368,10 +368,11 @@ h1 {
 }
 
 .result-tail {
-  display: inline-flex;
-  flex: none;
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.4rem;
+  width: 100%;
 }
 
 .tag {
@@ -388,6 +389,7 @@ h1 {
 
 .copy-hint {
   flex: none;
+  margin-left: auto;
   font-size: 0.6875rem;
   font-weight: 600;
   letter-spacing: 0.04em;
