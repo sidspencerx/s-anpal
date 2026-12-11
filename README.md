@@ -26,6 +26,17 @@ in a Freebuff Cloud preview.
 - `src/lexicon.js` — letter indexes over the bundled word lists.
 - `src/data/` — the lexicon, word and phrase lists.
 - `public/anagram-words.txt` — the large word list fetched after the first paint.
+- `tests/` — the automated test suite.
+
+## Test
+
+```sh
+bun test
+```
+
+Bun's built-in test runner needs no extra packages. The suite covers the
+letter-play logic, the letter indexes, the word and phrase data files, the
+deploy worker and the element ids that `index.html` must keep for `main.js`.
 
 ## Build and publish
 
