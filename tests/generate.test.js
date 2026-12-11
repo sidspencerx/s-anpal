@@ -144,6 +144,67 @@ describe('analyzeAnagrams', () => {
     expect(results).toContain('pig slaughter')
   })
 
+  test('can build a three-word phrase', () => {
+    const results = analyzeAnagrams('big red fox').results
+    expect(results).toContain('big fox red')
+  })
+
+  test('can build a four-word phrase', () => {
+    const results = analyzeAnagrams('big red fox owl').results
+    expect(results).toContain('big fox low red')
+  })
+
+  test('stops at four words', () => {
+    const results = analyzeAnagrams('cat dog sun hen').results
+
+    expect(results.some((result) => result.split(' ').length === 4)).toBe(true)
+    expect(results.every((result) => result.split(' ').length <= 4)).toBe(true)
+  })
+
+  test('uses every input letter once in each three- and four-word phrase', () => {
+    const analysis = analyzeAnagrams('big red fox owl')
+    const key = sortedLetters(analysis.normalized)
+    const long = analysis.results.filter((result) => result.split(' ').length >= 3)
+
+    expect(long.length).toBeGreaterThan(0)
+    for (const result of long) {
+      expect(sortedLetters(normalize(result))).toBe(key)
+    }
+  })
+
+  test('returns no duplicate phrase and never more than four words', () => {
+    const results = analyzeAnagrams('big red fox owl').results
+    const seen = new Set()
+
+    for (const result of results) {
+      const lower = result.toLowerCase()
+      expect(seen.has(lower)).toBe(false)
+      expect(result.split(' ').length).toBeLessThanOrEqual(4)
+      seen.add(lower)
+    }
+  })
+
+  test('finds four-word phrases in a sixteen-letter input', () => {
+    const analysis = analyzeAnagrams('the quick brown fox')
+
+    expect(analysis.total).toBeGreaterThan(20n)
+    expect(analysis.results.some((result) => result.split(' ').length === 4)).toBe(true)
+    for (const result of analysis.results) {
+      expect(sortedLetters(normalize(result))).toBe(sortedLetters(analysis.normalized))
+    }
+  })
+
+  test('builds three- and four-word phrases from common words only', () => {
+    const long = analyzeAnagrams('schoolmaster').results.filter(
+      (result) => result.split(' ').length >= 3,
+    )
+
+    expect(long.length).toBeGreaterThan(0)
+    for (const result of long) {
+      for (const word of result.split(' ')) expect(COMMON_WORDS.has(word)).toBe(true)
+    }
+  })
+
   test('sorts results by word quality first', () => {
     const analysis = analyzeAnagrams('schoolmaster')
     let seenUnverified = false

@@ -1,8 +1,14 @@
 # s-anpal
 
 An English anagram generator. Type a word or phrase and see every English word
-or phrase that uses all of its letters exactly once. A smaller palindrome check
-sits beside it: it tests whether the input reads the same both ways.
+or phrase that uses all of its letters exactly once. Phrases can join two
+dictionary words, or up to four common words. A smaller palindrome check sits
+beside it: it tests whether the input reads the same both ways.
+
+Two-word phrases use the full dictionary. Three- and four-word phrases use only
+the common word list, because the full list produces far too many noisy groups.
+Generated phrases run on inputs of 8 to 16 letters, and the search has no hidden
+cut-off: every phrase those words can spell is listed.
 
 Plain HTML, CSS and JavaScript with Vite's live reload. No framework, accounts,
 database or external services are needed.

@@ -142,7 +142,7 @@ function renderAnagramNote() {
   return element(
     'p',
     'note',
-    'Every result uses all of the letters exactly once. Phrases can pair two dictionary words.',
+    'Every result uses all of the letters exactly once. Phrases can join two dictionary words, or up to four common words.',
   )
 }
 

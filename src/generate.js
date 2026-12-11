@@ -88,18 +88,27 @@ function anagramRank(text) {
   let shape
   if (words.length === 1) shape = 1
   else if (CURATED_PHRASES.has(text)) shape = 0
-  else shape = 2 + (words.length - 2)
+  else shape = 1 + words.length
   return wordQuality(text) * 100 + shape
 }
 
-function compareAnagrams(a, b) {
-  return anagramRank(a) - anagramRank(b) || a.length - b.length || compareText(a, b)
+// Ranks every result once, then sorts, because a large input can return tens of
+// thousands of phrases and a rank costs a split and two set lookups per word.
+function sortAnagrams(found) {
+  const ranked = found.map((text) => ({ text, rank: anagramRank(text) }))
+  ranked.sort(
+    (a, b) => a.rank - b.rank || a.text.length - b.text.length || compareText(a.text, b.text),
+  )
+  return ranked.map((entry) => entry.text)
 }
 
-const MIN_PAIR_WORD = 3
+const MIN_PHRASE_WORD = 3
+const MAX_PHRASE_WORDS = 4
+// Generated phrases run on inputs of 8 to 16 letters. Below 8 a phrase is
+// rarely possible; above 16 the search is slower than typing. Word pairs use
+// the full dictionary, while three- and four-word phrases use common words.
 const MIN_PAIRING_LETTERS = 8
 const MAX_PAIRING_LETTERS = 16
-const PAIRING_BUDGET = 200000
 
 function subtractCounts(counts, subkey) {
   const remaining = new Map(counts)
@@ -116,21 +125,19 @@ function subtractCounts(counts, subkey) {
   return key
 }
 
-// Visits every multiset of the input letters once, in sorted-letter form.
-function eachSubKey(counts, visit, budget) {
+// Visits every multiset of the input letters once, in sorted-letter form. An
+// anagram input has at most 16 letters, so this visits at most 2^16 groups.
+function eachSubKey(counts, visit) {
   const entries = [...counts.entries()].sort((a, b) => compareText(a[0], b[0]))
   const chosen = []
-  let visited = 0
 
   function walk(index) {
-    if (visited >= budget) return
     if (index === entries.length) {
-      visited += 1
       if (chosen.length > 0) visit(chosen.join(''))
       return
     }
     const [ch, max] = entries[index]
-    for (let count = 0; count <= max && visited < budget; count += 1) {
+    for (let count = 0; count <= max; count += 1) {
       for (let i = 0; i < count; i += 1) chosen.push(ch)
       walk(index + 1)
       for (let i = 0; i < count; i += 1) chosen.pop()
@@ -138,6 +145,137 @@ function eachSubKey(counts, visit, budget) {
   }
 
   walk(0)
+}
+
+// Shorter words first, then alphabetical, so one phrase is always spelled the
+// same way no matter which word the search found first.
+function orderPhrase(words) {
+  return [...words]
+    .sort((a, b) => a.length - b.length || compareText(a, b))
+    .join(' ')
+}
+
+function addPhrase(words, add) {
+  if (words.length < 2 || words.length > MAX_PHRASE_WORDS) return
+  const text = orderPhrase(words)
+  if (PHRASE_TEXTS.has(text)) return
+  if (words.length === 2) {
+    const [a, b] = [...words].sort(compareText)
+    if (PHRASE_TEXTS.has(`${a} ${b}`) || PHRASE_TEXTS.has(`${b} ${a}`)) return
+  }
+  add(text)
+}
+
+const A_CODE = 97
+
+// Letters as a 26-slot count array, or null when the input holds anything that
+// cannot be part of a dictionary word.
+function toLetterCounts(counts) {
+  const letters = new Int32Array(26)
+  let length = 0
+  for (const [ch, count] of counts) {
+    const code = ch.charCodeAt(0) - A_CODE
+    if (code < 0 || code > 25) return null
+    letters[code] += count
+    length += count
+  }
+  return { letters, length }
+}
+
+function keyOf(letters) {
+  let key = ''
+  for (let code = 0; code < 26; code += 1) {
+    if (letters[code] > 0) key += String.fromCharCode(A_CODE + code).repeat(letters[code])
+  }
+  return key
+}
+
+// Scratch letter counts for keyWithoutText, so a lookup does not allocate.
+const scratchLetters = new Int32Array(26)
+
+// The sorted-letter key of `fullKey` without the letters of `subKey`.
+function keyWithoutText(fullKey, subKey) {
+  scratchLetters.fill(0)
+  for (let i = 0; i < fullKey.length; i += 1) scratchLetters[fullKey.charCodeAt(i) - A_CODE] += 1
+  for (let i = 0; i < subKey.length; i += 1) {
+    const code = subKey.charCodeAt(i) - A_CODE
+    scratchLetters[code] -= 1
+    if (scratchLetters[code] < 0) return null
+  }
+  return keyOf(scratchLetters)
+}
+
+// Merges two sorted-letter keys into one, or returns null when together they
+// need more of a letter than the input has. Two words may share a letter when
+// the input has it more than once.
+function mergeKeys(inputLetters, first, second) {
+  let key = ''
+  let i = 0
+  let j = 0
+  while (i < first.length && j < second.length) {
+    const a = first[i]
+    const b = second[j]
+    if (a < b) {
+      key += a
+      i += 1
+      continue
+    }
+    if (b < a) {
+      key += b
+      j += 1
+      continue
+    }
+    let firstCount = 0
+    let secondCount = 0
+    while (i < first.length && first[i] === a) {
+      firstCount += 1
+      i += 1
+    }
+    while (j < second.length && second[j] === a) {
+      secondCount += 1
+      j += 1
+    }
+    if (firstCount + secondCount > inputLetters[a.charCodeAt(0) - A_CODE]) return null
+    key += a.repeat(firstCount + secondCount)
+  }
+  return key + first.slice(i) + second.slice(j)
+}
+
+// Every common word that can be spelled from the input letters, grouped by
+// sorted-letter key and sorted by that key. Only common words are used here:
+// with the full lexicon there are far too many three- and four-word
+// combinations, and most of them are noise.
+function wordCandidates(counts) {
+  const candidates = []
+  eachSubKey(counts, (subkey) => {
+    const bucket = ANAGRAM_WORD_KEYS.get(subkey)
+    if (!bucket) return
+    const words = bucket.filter(
+      (word) => word.length >= MIN_PHRASE_WORD && COMMON_WORDS.has(word),
+    )
+    if (words.length > 0) candidates.push({ key: subkey, words })
+  })
+  candidates.sort((a, b) => compareText(a.key, b.key))
+  return candidates
+}
+
+// Every pair of candidates that fits the input letters together, grouped by the
+// sorted-letter key of the letters the two words use together.
+function wordPairs(candidates, inputLetters, maxLength) {
+  const pairs = new Map()
+  for (let i = 0; i < candidates.length; i += 1) {
+    const first = candidates[i]
+    for (let j = i; j < candidates.length; j += 1) {
+      const second = candidates[j]
+      if (first.key.length + second.key.length > maxLength) continue
+      const key = mergeKeys(inputLetters, first.key, second.key)
+      if (key === null) continue
+      const bucket = pairs.get(key)
+      if (bucket) bucket.push([first, second])
+      else pairs.set(key, [[first, second]])
+    }
+  }
+  return pairs
 }
 
 // Two-word pairings built from the dictionary words, so a multi-word input can
@@ -154,24 +292,77 @@ function addPairings(counts, add) {
       if (!secondWords) return
 
       for (const a of firstWords) {
-        if (a.length < MIN_PAIR_WORD) continue
+        if (a.length < MIN_PHRASE_WORD) continue
         for (const b of secondWords) {
-          if (b.length < MIN_PAIR_WORD) continue
-          const aFirst =
-            a.length < b.length || (a.length === b.length && compareText(a, b) <= 0)
-          const first = aFirst ? a : b
-          const second = aFirst ? b : a
-          if (PHRASE_TEXTS.has(`${first} ${second}`) || PHRASE_TEXTS.has(`${second} ${first}`)) continue
-          add(`${first} ${second}`)
+          if (b.length < MIN_PHRASE_WORD) continue
+          addPhrase([a, b], add)
         }
       }
     },
-    PAIRING_BUDGET,
   )
 }
 
+// Phrases of three or four common words built from the input letters. The word
+// pairs are found once, then combined with one word or with one more pair, so
+// the work follows the number of phrases instead of the number of word groups.
+// There is no cut-off: every phrase the common word list can spell is returned.
+function addLongPhrases(counts, add) {
+  const input = toLetterCounts(counts)
+  if (!input) return
+
+  const candidates = wordCandidates(counts)
+  if (candidates.length === 0) return
+
+  const inputKey = keyOf(input.letters)
+  const pairs = wordPairs(candidates, input.letters, input.length - MIN_PHRASE_WORD)
+
+  // Three words: one word, then a pair. The first word holds the lowest key, so
+  // each group of words is added once.
+  for (const first of candidates) {
+    if (first.key.length > input.length - MIN_PHRASE_WORD * 2) continue
+    const restKey = keyWithoutText(inputKey, first.key)
+    const rest = restKey === null ? undefined : pairs.get(restKey)
+    if (!rest) continue
+    for (const [second, third] of rest) {
+      if (compareText(first.key, second.key) > 0) continue
+      for (const a of first.words) {
+        for (const b of second.words) {
+          for (const c of third.words) addPhrase([a, b, c], add)
+        }
+      }
+    }
+  }
+
+  // Four words: two pairs. The keys of the second pair never go below the keys
+  // of the first pair, so each group of words is added once.
+  for (const [unionKey, list] of pairs) {
+    if (unionKey.length > input.length - MIN_PHRASE_WORD * 2) continue
+    const restKey = keyWithoutText(inputKey, unionKey)
+    const rest = restKey === null ? undefined : pairs.get(restKey)
+    if (!rest) continue
+    for (const [first, second] of list) {
+      for (const [third, fourth] of rest) {
+        if (compareText(second.key, third.key) > 0) continue
+        for (const a of first.words) {
+          for (const b of second.words) {
+            for (const c of third.words) {
+              for (const d of fourth.words) addPhrase([a, b, c, d], add)
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+// Word pairs and phrases of up to four words for one input.
+function addWordPhrases(counts, add) {
+  addPairings(counts, add)
+  addLongPhrases(counts, add)
+}
+
 // Only words and phrases that use every input letter exactly once. The input
-// also gets two-word pairings of dictionary words.
+// also gets phrases of up to four words.
 function findEnglishAnagrams(normalized, counts, allowPairings) {
   const key = sortLetters(normalized)
   const found = []
@@ -186,14 +377,14 @@ function findEnglishAnagrams(normalized, counts, allowPairings) {
 
   for (const word of ANAGRAM_WORD_KEYS.get(key) ?? []) add(word)
   for (const phrase of ANAGRAM_PHRASE_KEYS.get(key) ?? []) add(phrase)
-  if (allowPairings) addPairings(counts, add)
+  if (allowPairings) addWordPhrases(counts, add)
 
-  found.sort(compareAnagrams)
-  const total = BigInt(found.length)
-  const verifiedTotal = BigInt(found.filter((text) => wordQuality(text) < 2).length)
+  const results = sortAnagrams(found)
+  const total = BigInt(results.length)
+  const verifiedTotal = BigInt(results.filter((text) => wordQuality(text) < 2).length)
 
   return {
-    results: found,
+    results,
     total,
     verifiedTotal,
   }
