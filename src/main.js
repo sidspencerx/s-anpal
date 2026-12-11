@@ -142,7 +142,7 @@ function renderAnagramNote() {
   return element(
     'p',
     'note',
-    'Every result uses all of the letters exactly once. Phrases can join two dictionary words, or up to four common words.',
+    'Every result uses all of the letters exactly once. Two-word phrases use the full dictionary. Three- and four-word phrases use common words, for inputs of 8 to 16 letters.',
   )
 }
 

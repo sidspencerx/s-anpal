@@ -74,13 +74,33 @@ function findEnglishPalindromes(normalized) {
   }
 }
 
+// One word's quality. A large input can check the same word in thousands of
+// phrases, so each answer is kept. The word lists do not change after startup.
+const wordQualityCache = new Map()
+
+function singleWordQuality(word) {
+  let quality = wordQualityCache.get(word)
+  if (quality === undefined) {
+    quality = COMMON_WORDS.has(word) ? 0 : VERIFIED_WORDS.has(word) ? 1 : 2
+    wordQualityCache.set(word, quality)
+  }
+  return quality
+}
+
 // 0: every word is in the common list, 1: every word is in the checked
 // lexicon, 2: at least one word comes only from the unchecked Webster list.
 export function wordQuality(text) {
-  const words = text.split(' ')
-  if (words.every((word) => COMMON_WORDS.has(word))) return 0
-  if (words.every((word) => VERIFIED_WORDS.has(word))) return 1
-  return 2
+  let quality = 0
+  let start = 0
+  for (;;) {
+    const end = text.indexOf(' ', start)
+    const word = end === -1 ? text.slice(start) : text.slice(start, end)
+    const wordRank = singleWordQuality(word)
+    if (wordRank > quality) quality = wordRank
+    if (quality === 2 || end === -1) break
+    start = end + 1
+  }
+  return quality
 }
 
 function anagramRank(text) {
@@ -93,13 +113,19 @@ function anagramRank(text) {
 }
 
 // Ranks every result once, then sorts, because a large input can return tens of
-// thousands of phrases and a rank costs a split and two set lookups per word.
+// thousands of phrases. A rank under 200 means the phrase uses only checked
+// words, so the checked count comes from the same pass.
 function sortAnagrams(found) {
   const ranked = found.map((text) => ({ text, rank: anagramRank(text) }))
   ranked.sort(
     (a, b) => a.rank - b.rank || a.text.length - b.text.length || compareText(a.text, b.text),
   )
-  return ranked.map((entry) => entry.text)
+  let verified = 0
+  const results = ranked.map((entry) => {
+    if (entry.rank < 200) verified += 1
+    return entry.text
+  })
+  return { results, verifiedTotal: BigInt(verified) }
 }
 
 const MIN_PHRASE_WORD = 3
@@ -379,13 +405,11 @@ function findEnglishAnagrams(normalized, counts, allowPairings) {
   for (const phrase of ANAGRAM_PHRASE_KEYS.get(key) ?? []) add(phrase)
   if (allowPairings) addWordPhrases(counts, add)
 
-  const results = sortAnagrams(found)
-  const total = BigInt(results.length)
-  const verifiedTotal = BigInt(results.filter((text) => wordQuality(text) < 2).length)
+  const { results, verifiedTotal } = sortAnagrams(found)
 
   return {
     results,
-    total,
+    total: BigInt(results.length),
     verifiedTotal,
   }
 }
